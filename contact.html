@@ -285,66 +285,75 @@
     <script src="script.js"></script>
     <script>feather.replace();</script>
 
-    <!-- Supabase -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
+ 
 <script>
-  // 🔐 Supabase config (REPLACE WITH YOUR REAL VALUES)
-  const SUPABASE_URL = "https://jypykzdrgujuohubsesd.supabase.co";
-  const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp5cHlremRyZ3VqdW9odWJzZXNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyNzk2MjgsImV4cCI6MjA5Mzg1NTYyOH0.tldkYAxUl8nz-R5wv65j46XtVpg9EmtIpgGKYchpsTk";
-
-  const sb = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_ANON_KEY
-  );
-
-  // 📩 Contact form handler
+  // Contact form handler
   const contactForm = document.querySelector("form");
 
-  contactForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
+  contactForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
 
     const formData = new FormData(contactForm);
 
-    // 🛑 Honeypot (optional but recommended)
+    // Honeypot spam protection
     if (formData.get("company")) return;
 
-    const { error } = await sb
-  .from("messages")
-  .insert([{
-    first_name: formData.get("name")?.split(" ")[0] || "",
-    last_name: formData.get("name")?.split(" ").slice(1).join(" ") || "",
-    email: formData.get("email"),
-    phone: formData.get("phone") || "",
-    service: formData.get("service"),
-    message: formData.get("message"),
-    read: false,
-    archived: false
-  }]);
+    // Collect form information
+    const contactData = {
+      name: formData.get("name"),
+      email: formData.get("email"),
+      phone: formData.get("phone"),
+      service: formData.get("service"),
+      message: formData.get("message"),
+      company: formData.get("company")
+    };
 
-    if (error) {
-      console.error(error);
-      alert("Message failed. Please try again.");
-    } else {
-      // 🔔 Send email via edge function
-      try {
-        await fetch("https://jypykzdrgujuohubsesd.supabase.co/functions/v1/send-client-email", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    email: formData.get("email"),
-    message: formData.get("message"),
-    clientName: formData.get("name"),
-  }),
-});
-      } catch (err) {
-        console.error("Email send failed:", err);
+    // Find submit button
+    const submitButton = contactForm.querySelector(
+      'button[type="submit"]'
+    );
+
+    const originalText = submitButton.textContent;
+
+    try {
+      // Prevent duplicate submissions
+      submitButton.disabled = true;
+      submitButton.textContent = "Sending...";
+
+      // Send data to our Vercel API
+      const response = await fetch("/api/contact.js", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(contactData)
+      });
+
+      const result = await response.json();
+
+      // Handle unsuccessful requests
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Message failed. Please try again."
+        );
       }
 
+      // Successful submission
       alert("Message sent successfully!");
+
       contactForm.reset();
+
+    } catch (error) {
+      console.error("Contact form error:", error);
+
+      alert(
+        error.message || "Message failed. Please try again."
+      );
+
+    } finally {
+      // Restore submit button
+      submitButton.disabled = false;
+      submitButton.textContent = originalText;
     }
   });
 </script>
