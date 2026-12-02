@@ -51,7 +51,7 @@ export default async function handler(req, res) {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          from: "2 Brothers Excavation <forms@topherdesigns.com>",
+          from: "2 Brothers Excavation <forms@topherdesign.com>",
           to: [process.env.CONTACT_EMAIL],
           reply_to: email,
           subject: `New Website Inquiry - ${name}`,
